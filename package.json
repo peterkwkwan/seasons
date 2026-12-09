@@ -2,7 +2,7 @@
   "name": "femm",
   "private": true,
   "version": "0.0.0",
-  "description": "Hong Kong menopause care-navigation prototype (Flutter Android + thin web portal + Supabase).",
+  "description": "Seasons patient diary (Flutter Android) and the clinic-nav portal.",
   "scripts": {
     "portal:dev": "npm --prefix apps/portal run dev",
     "portal:build": "npm --prefix apps/portal run build",

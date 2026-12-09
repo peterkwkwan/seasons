@@ -22,7 +22,7 @@ apps/portal/dist/
 **/google-services.json.local
 **/GoogleService-Info.plist
 apps/portal/.env.local
-apps/mobile/dart_defines.json
+apps/seasons/dart_defines.json
 **/.env.local
 
 # Supabase CLI local
