@@ -1,3 +1,5 @@
+> Clinic-nav, not the patient diary. Do not apply this to the seasons app. The diary is Firebase Auth and Cloud Firestore.
+
 # Phase 4 — Rule-based match, 15-min hold, upsell
 
 After spend + symptoms, the user opens the match screen: one clinical specialty (deterministic rules + canned why-copy), a **15-minute auto-hold** on a Phase 1 seed slot, and same-bucket upsell partners. Clinical and upsell book **independently**. Sticky “not a diagnosis” disclaimer stays on the match screen.

@@ -19,7 +19,8 @@ android {
         applicationId = "com.seasons.seasons_app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // firebase_core requires 24.
+        minSdk = maxOf(flutter.minSdkVersion, 24)
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
@@ -46,4 +47,11 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+// google-services.json is gitignored. A checkout without it still builds.
+// Drop the file from the Firebase console and this plugin reads the Android
+// OAuth client. Do not commit the file.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
 }

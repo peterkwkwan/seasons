@@ -49,3 +49,7 @@ app.*.map.json
 
 # Local dart-defines (copy from dart_defines.example.json)
 dart_defines.json
+
+# Real Firebase client config. Placeholders live in lib/config/firebase_config.dart.
+android/app/google-services.json
+lib/firebase_options.dart

@@ -113,9 +113,10 @@ class CheckIn {
   bool get isComplete =>
       Symptom.values.every((symptom) => scores.containsKey(symptom));
 
-  Map<String, dynamic> toRow(String patientId) {
+  /// Fields the client writes. The uid is the document path, not a field.
+  /// `created_at` and `updated_at` are added by the repository.
+  Map<String, dynamic> toRow() {
     return <String, dynamic>{
-      'patient_id': patientId,
       'log_date': isoDate(logDate),
       for (final symptom in Symptom.values) symptom.column: scores[symptom]!.wire,
       'period': period.wire,

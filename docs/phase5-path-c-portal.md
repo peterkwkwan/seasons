@@ -1,3 +1,5 @@
+> Clinic-nav, not the patient diary. Do not apply this to the seasons app. The diary is Firebase Auth and Cloud Firestore.
+
 # Phase 5 — Path C summary pack + practitioner portal
 
 After a clinical (or upsell) booking, a **summary pack** is snapshotted. The thin web portal lets the **booked clinic practitioner** open upcoming appointments, scan the pack, expand full labs, and download the original PDF. Sticky not-a-diagnosis line on every pack.

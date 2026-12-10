@@ -52,9 +52,11 @@ void main() {
     expect(markFor(row, Symptom.hotFlashes), DayMark.none);
     expect(markFor(null, Symptom.hotFlashes), DayMark.gap);
     expect(row.isComplete, isTrue);
-    expect(row.toRow('patient')['hot_flashes'], 'none');
-    expect(row.toRow('patient')['period'], 'skip');
-    expect(row.toRow('patient')['note'], isNull);
+    expect(row.toRow()['hot_flashes'], 'none');
+    expect(row.toRow()['period'], 'skip');
+    expect(row.toRow()['note'], isNull);
+    expect(row.toRow()['log_date'], '2026-12-09');
+    expect(row.toRow().containsKey('patient_id'), isFalse);
 
     final restored = CheckIn.fromRow({
       'log_date': '2026-12-09',

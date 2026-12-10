@@ -6,7 +6,6 @@ import {
   mintRefId,
   whatsAppHandoffUrl,
 } from './demo';
-import { logClinicEmailStub } from './supabase';
 import type { DemoSession, IntakeAnswers, Track } from './types';
 import { INTAKE_STEP_COUNT } from './types';
 
@@ -590,7 +589,6 @@ export {
   evaluatePartnerCriteria,
   mintRefId,
   whatsAppHandoffUrl,
-  logClinicEmailStub,
   INTAKE_STEP_COUNT,
   INTAKE_STEPS,
 };

@@ -1,7 +1,9 @@
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import '../models/diary.dart';
 import '../time/hk_calendar.dart';
+import 'auth_service.dart';
 
 class PatientProfile {
   const PatientProfile({required this.name, required this.email});
@@ -11,40 +13,49 @@ class PatientProfile {
 }
 
 class DiaryRepository {
-  DiaryRepository({SupabaseClient? client})
-      : _client = client ?? Supabase.instance.client;
+  DiaryRepository({
+    FirebaseFirestore? firestore,
+    FirebaseAuth? auth,
+  })  : _firestore = firestore,
+        _auth = auth;
 
-  final SupabaseClient _client;
+  final FirebaseFirestore? _firestore;
+  final FirebaseAuth? _auth;
+
+  FirebaseFirestore get _db => _firestore ?? FirebaseFirestore.instance;
+
+  String get _uid {
+    final uid = (_auth ?? FirebaseAuth.instance).currentUser?.uid;
+    if (uid == null || uid.isEmpty) {
+      throw StateError('Sign in again.');
+    }
+    return uid;
+  }
 
   Future<void> upsertProfile(User user) async {
-    final meta = user.userMetadata ?? const <String, dynamic>{};
-    final displayName = (meta['full_name'] ?? meta['name'] ?? meta['display_name'])
-        ?.toString();
-    await _client.from('profiles').upsert(
-      <String, dynamic>{
-        'id': user.id,
-        'email': user.email,
-        'display_name': _emptyToNull(displayName),
-      },
-      onConflict: 'id',
-    );
+    final ref = _db.collection('profiles').doc(user.uid);
+    final existing = await ref.get();
+    final fields = <String, dynamic>{
+      'email': _email(user),
+      'display_name': _displayName(user),
+      'updated_at': FieldValue.serverTimestamp(),
+    };
+    if (!existing.exists) {
+      fields['created_at'] = FieldValue.serverTimestamp();
+      await ref.set(fields);
+      return;
+    }
+    await ref.update(fields);
   }
 
   Future<PatientProfile> profileFor(User user) async {
-    final row = await _client
-        .from('profiles')
-        .select('display_name, email')
-        .eq('id', user.id)
-        .maybeSingle();
-    final meta = user.userMetadata ?? const <String, dynamic>{};
-    final metaName = _emptyToNull(
-      (meta['full_name'] ?? meta['name'] ?? meta['display_name'])?.toString(),
-    );
-    final storedName = _emptyToNull(row?['display_name']?.toString());
-    final storedEmail = _emptyToNull(row?['email']?.toString());
-    final email = storedEmail ?? user.email ?? '';
+    final row = await _db.collection('profiles').doc(user.uid).get();
+    final data = row.data();
+    final storedName = _emptyToNull(data?['display_name']?.toString());
+    final storedEmail = _emptyToNull(data?['email']?.toString());
+    final email = storedEmail ?? _email(user) ?? '';
     return PatientProfile(
-      name: storedName ?? metaName ?? email,
+      name: storedName ?? _displayName(user) ?? email,
       email: email,
     );
   }
@@ -54,53 +65,57 @@ class DiaryRepository {
     if (localError != null) {
       return null;
     }
-    final rows = await _client.rpc(
-      'clinic_for_code',
-      params: <String, dynamic>{'p_code': normalizeClinicCode(rawCode)},
-    );
-    if (rows is! List || rows.isEmpty) {
+    final code = normalizeClinicCode(rawCode);
+    final doc = await _db.collection('clinics').doc(code).get();
+    if (!doc.exists) {
       return null;
     }
-    final first = rows.first;
-    if (first is! Map) {
-      return null;
-    }
-    return Clinic.fromRow(Map<String, dynamic>.from(first));
+    return _clinicFromDoc(doc);
   }
 
   Future<Clinic?> activeClinic() async {
-    final row = await _client
-        .from('enrollments')
-        .select('status, clinics(id, code, name, region)')
-        .eq('status', 'active')
-        .maybeSingle();
-    if (row == null) {
+    final enrollment = await _db.collection('enrollments').doc(_uid).get();
+    final data = enrollment.data();
+    if (data == null || data['status'] != 'active') {
       return null;
     }
-    final clinic = row['clinics'];
-    if (clinic is Map) {
-      return Clinic.fromRow(Map<String, dynamic>.from(clinic));
+    final clinicId = data['clinic_id']?.toString();
+    if (clinicId == null || clinicId.isEmpty) {
+      return null;
     }
-    return null;
+    final clinic = await _db.collection('clinics').doc(clinicId).get();
+    if (!clinic.exists) {
+      return null;
+    }
+    return _clinicFromDoc(clinic);
   }
 
   Future<void> joinClinic(Clinic clinic) async {
-    await _client.from('enrollments').insert(<String, dynamic>{
-      'patient_id': _client.auth.currentUser!.id,
+    await _db.collection('enrollments').doc(_uid).set(<String, dynamic>{
       'clinic_id': clinic.id,
       'status': 'active',
+      'created_at': FieldValue.serverTimestamp(),
+      'ended_at': null,
     });
   }
 
   Future<List<CheckIn>> checkInsBetween(DateTime start, DateTime end) async {
-    final rows = await _client
-        .from('check_ins')
-        .select()
-        .gte('log_date', isoDate(start))
-        .lte('log_date', isoDate(end))
-        .order('log_date');
+    final startIso = isoDate(start);
+    final endIso = isoDate(end);
+    final snap = await _db
+        .collection('check_ins')
+        .doc(_uid)
+        .collection('days')
+        .orderBy(FieldPath.documentId)
+        .startAt(<Object>[startIso])
+        .endAt(<Object>[endIso])
+        .get();
     return [
-      for (final row in rows) CheckIn.fromRow(Map<String, dynamic>.from(row)),
+      for (final doc in snap.docs)
+        CheckIn.fromRow(<String, dynamic>{
+          ...doc.data(),
+          'log_date': doc.id,
+        }),
     ];
   }
 
@@ -111,11 +126,69 @@ class DiaryRepository {
     if (!isHkToday(checkIn.logDate)) {
       throw StateError('You can only save a check-in for today.');
     }
-    await _client.from('check_ins').upsert(
-      checkIn.toRow(_client.auth.currentUser!.id),
-      onConflict: 'patient_id,log_date',
-    );
+    final ref = _db
+        .collection('check_ins')
+        .doc(_uid)
+        .collection('days')
+        .doc(isoDate(checkIn.logDate));
+    final existing = await ref.get();
+    final fields = <String, dynamic>{
+      ...checkIn.toRow(),
+      'updated_at': FieldValue.serverTimestamp(),
+    };
+    try {
+      if (!existing.exists) {
+        fields['created_at'] = FieldValue.serverTimestamp();
+        await ref.set(fields);
+      } else {
+        await ref.update(fields);
+      }
+    } on FirebaseException catch (error) {
+      if (error.code == 'permission-denied') {
+        throw StateError('You can only save a check-in for today.');
+      }
+      rethrow;
+    }
   }
+}
+
+Clinic _clinicFromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
+  final data = doc.data() ?? const <String, dynamic>{};
+  final code = (data['code'] ?? doc.id).toString();
+  return Clinic(
+    id: doc.id,
+    code: code,
+    name: data['name']?.toString() ?? '',
+    region: data['region']?.toString() ?? '',
+  );
+}
+
+String? _displayName(User user) {
+  final direct = _emptyToNull(user.displayName);
+  if (direct != null) {
+    return direct;
+  }
+  for (final info in user.providerData) {
+    final name = _emptyToNull(info.displayName);
+    if (name != null) {
+      return name;
+    }
+  }
+  return null;
+}
+
+String? _email(User user) {
+  final direct = _emptyToNull(user.email);
+  if (direct != null) {
+    return direct;
+  }
+  for (final info in user.providerData) {
+    final email = _emptyToNull(info.email);
+    if (email != null) {
+      return email;
+    }
+  }
+  return null;
 }
 
 String? _emptyToNull(String? value) {
@@ -127,18 +200,11 @@ String? _emptyToNull(String? value) {
 }
 
 String readableError(Object error) {
-  if (error is AuthException) {
-    return error.message;
+  if (error is FirebaseAuthException) {
+    return userFacingFirebaseAuthMessage(error);
   }
-  if (error is PostgrestException) {
-    final message = error.message;
-    if (message.contains('Earlier days')) {
-      return 'Earlier days stay as saved.';
-    }
-    if (message.contains('Asia/Hong_Kong')) {
-      return 'You can only save a check-in for today.';
-    }
-    return message;
+  if (error is FirebaseException && error.code == 'permission-denied') {
+    return 'That change was not allowed.';
   }
   if (error is StateError) {
     return error.message;

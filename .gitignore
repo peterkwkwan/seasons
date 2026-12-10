@@ -19,15 +19,13 @@ apps/portal/dist/
 **/.env.*
 !**/.env.example
 **/serviceAccount*.json
+**/google-services.json
 **/google-services.json.local
 **/GoogleService-Info.plist
+apps/seasons/lib/firebase_options.dart
 apps/portal/.env.local
 apps/seasons/dart_defines.json
 **/.env.local
-
-# Supabase CLI local
-supabase/.branches
-supabase/.temp
 
 # Flutter / Dart (also covered under apps/mobile/.gitignore)
 **/build/

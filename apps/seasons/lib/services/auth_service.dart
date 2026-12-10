@@ -1,28 +1,30 @@
 import 'dart:convert';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../config/supabase_config.dart';
+import '../config/firebase_config.dart';
 
 const List<String> kGoogleSignInScopes = <String>['openid', 'email', 'profile'];
 const Duration kGoogleIdTokenExpiryLeeway = Duration(seconds: 60);
 
 class AuthService {
   AuthService({
-    SupabaseClient? client,
+    FirebaseAuth? auth,
     GoogleSignIn? googleSignIn,
-  })  : _client = client ?? Supabase.instance.client,
+  })  : _auth = auth,
         _googleSignIn = googleSignIn ?? GoogleSignIn.instance;
 
-  final SupabaseClient _client;
+  final FirebaseAuth? _auth;
   final GoogleSignIn _googleSignIn;
   Future<void>? _googleInit;
 
+  FirebaseAuth get _firebaseAuth => _auth ?? FirebaseAuth.instance;
+
   Future<void> _ensureGoogleInitialized() {
-    final serverClientId = SupabaseConfig.googleServerClientId.trim();
-    if (serverClientId.isEmpty) {
-      throw StateError(SupabaseConfig.missingProjectMessage);
+    final serverClientId = FirebaseConfig.googleServerClientId.trim();
+    if (serverClientId.isEmpty || serverClientId.startsWith('YOUR_WEB_CLIENT_ID')) {
+      throw StateError(FirebaseConfig.missingProjectMessage);
     }
     return _googleInit ??= _googleSignIn.initialize(
       serverClientId: serverClientId,
@@ -30,13 +32,13 @@ class AuthService {
   }
 
   Future<void> signInWithGoogle() async {
-    if (!SupabaseConfig.hasRealProject || !SupabaseConfig.hasGoogleClient) {
-      throw StateError(SupabaseConfig.missingProjectMessage);
+    if (!FirebaseConfig.isConfigured) {
+      throw StateError(FirebaseConfig.missingProjectMessage);
     }
     await _ensureGoogleInitialized();
 
-    if (_client.auth.currentSession != null) {
-      await _client.auth.signOut();
+    if (_firebaseAuth.currentUser != null) {
+      await _firebaseAuth.signOut();
     }
     await _googleSignIn.signOut();
 
@@ -60,31 +62,29 @@ class AuthService {
 
     assertGoogleIdTokenAudience(
       idToken,
-      expectedAudience: SupabaseConfig.googleServerClientId.trim(),
+      expectedAudience: FirebaseConfig.googleServerClientId.trim(),
     );
 
     try {
-      await _client.auth.signInWithIdToken(
-        provider: OAuthProvider.google,
-        idToken: idToken,
+      await _firebaseAuth.signInWithCredential(
+        GoogleAuthProvider.credential(idToken: idToken),
       );
-    } on AuthException catch (error) {
-      throw AuthException(
-        userFacingGoogleAuthMessage(error, claims: claims),
-        statusCode: error.statusCode,
-        code: error.code,
-      );
+    } on FirebaseAuthException catch (error) {
+      if (isGoogleIdTokenExpired(claims)) {
+        throw StateError(expiredGoogleIdTokenMessage(claims));
+      }
+      throw StateError(userFacingFirebaseAuthMessage(error));
     }
   }
 
   Future<void> signOut() async {
-    await _client.auth.signOut();
-    if (SupabaseConfig.hasGoogleClient) {
+    await _firebaseAuth.signOut();
+    if (FirebaseConfig.hasGoogleClient) {
       try {
         await _ensureGoogleInitialized();
         await _googleSignIn.signOut();
       } catch (_) {
-        // The Supabase session is already gone.
+        // The Firebase session is already gone.
       }
     }
   }
@@ -94,8 +94,8 @@ class AuthService {
     if (idToken == null || idToken.isEmpty) {
       throw StateError(
         'Google Sign-In returned no ID token. GOOGLE_SERVER_CLIENT_ID must be '
-        'the Web OAuth client ID, the same value as Supabase Auth → Google → '
-        'Client IDs.',
+        'the Web client id from Firebase Authentication → Google, not the '
+        'Android client id.',
       );
     }
     return idToken;
@@ -106,8 +106,8 @@ Map<String, dynamic> decodeJwtPayload(String jwt) {
   final parts = jwt.split('.');
   if (parts.length != 3) {
     throw StateError(
-      'Google Sign-In returned a non-JWT ID token. Use the Web OAuth client ID '
-      'as GOOGLE_SERVER_CLIENT_ID, not the Android client ID.',
+      'Google Sign-In returned a non-JWT ID token. Use the Web client id '
+      'as GOOGLE_SERVER_CLIENT_ID, not the Android client id.',
     );
   }
   final decoded = utf8.decode(base64Url.decode(base64Url.normalize(parts[1])));
@@ -157,7 +157,8 @@ void assertGoogleIdTokenAudience(
   if (!audiences.contains(expectedAudience)) {
     throw StateError(
       'Google ID token audience does not match GOOGLE_SERVER_CLIENT_ID. Use '
-      'the Web OAuth client ID in both places, not the Android client ID.',
+      'the Web client id from Firebase Authentication → Google, not the '
+      'Android client id.',
     );
   }
 }
@@ -170,25 +171,19 @@ List<String> audienceFromClaims(Map<String, dynamic> claims) {
   ];
 }
 
-String userFacingGoogleAuthMessage(
-  AuthException error, {
-  Map<String, dynamic>? claims,
-}) {
-  final lower = error.message.toLowerCase();
-  if (lower.contains('bad id token')) {
-    if (claims != null && isGoogleIdTokenExpired(claims)) {
-      return expiredGoogleIdTokenMessage(claims);
-    }
-    return 'Google ID token was rejected. Confirm the Web client ID matches '
-        'Supabase Auth → Google → Client IDs, and turn Skip nonce check on.';
+String userFacingFirebaseAuthMessage(FirebaseAuthException error) {
+  switch (error.code) {
+    case 'network-request-failed':
+      return 'Could not reach Google. Try again.';
+    case 'invalid-credential':
+    case 'invalid-id-token':
+      return 'Google sign-in was rejected. GOOGLE_SERVER_CLIENT_ID must be '
+          'the Web client id from Firebase Authentication → Google.';
+    default:
+      final message = error.message?.trim();
+      if (message == null || message.isEmpty) {
+        return 'Sign-in failed. Try again.';
+      }
+      return message;
   }
-  if (lower.contains('unacceptable audience')) {
-    return 'Supabase rejected the Google ID token audience. Add the Web '
-        'OAuth client ID to Supabase Auth → Google → Client IDs.';
-  }
-  if (lower.contains('nonce')) {
-    return 'Google ID token nonce check failed. Turn Skip nonce check on '
-        'under Supabase Auth → Providers → Google.';
-  }
-  return error.message;
 }

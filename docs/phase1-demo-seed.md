@@ -1,3 +1,5 @@
+> Clinic-nav, not the patient diary. Do not apply this to the seasons app. The diary is Firebase Auth and Cloud Firestore.
+
 # Phase 1 — Synthetic PDF + demo supply seed
 
 Demo data so extract → match → Path C can be deterministic without real clinics.  

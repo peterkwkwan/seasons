@@ -1,3 +1,5 @@
+> Clinic-nav, not the patient diary. Do not apply this to the seasons app. The diary is Firebase Auth and Cloud Firestore.
+
 # Phase 6 — Demo hardening + handoff
 
 Reliable Android demo of full **Path A → Path C**; hold edge cases defined; disclaimers audited; deferred scope listed. No engineer improvisation required for the happy path.

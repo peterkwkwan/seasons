@@ -1,3 +1,5 @@
+> Clinic-nav, not the patient diary. Do not apply this to the seasons app. The diary is Firebase Auth and Cloud Firestore.
+
 # Phase 2 — PDF upload, extract, confirm
 
 Happy path: authenticated user uploads a lab PDF → Edge Function extracts biomarker rows → Flutter confirm/edit → rows persisted as confirmed.

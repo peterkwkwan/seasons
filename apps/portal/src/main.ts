@@ -6,13 +6,13 @@ import {
   type DemoSession,
   type Track,
 } from './types';
+import { logClinicEmailStub } from './clinic_email';
 import { appBase, navigate, parseRoute, stripBase, type Route } from './router';
 import {
   DEMO_CLINIC,
   DEMO_GP,
   bindChrome,
   evaluatePartnerCriteria,
-  logClinicEmailStub,
   mintRefId,
   renderCriteriaNo,
   renderFollowUp,

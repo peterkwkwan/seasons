@@ -1,3 +1,5 @@
+> Clinic-nav, not the patient diary. Do not apply this to the seasons app. The diary is Firebase Auth and Cloud Firestore.
+
 # Phase 3 — Spend + symptoms
 
 After labs are confirmed, the user multi-selects spend buckets, selects menopause-relevant symptom chips, and only then can open the match gate (Phase 4).

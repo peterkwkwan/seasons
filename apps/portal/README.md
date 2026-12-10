@@ -39,7 +39,7 @@ With Vite `base: '/seasons/portal/'`, open:
 
 `http://localhost:5173/seasons/portal/` → lands on `/seasons/portal/invite/demo`.
 
-Demo session lives in `localStorage` — no Google auth required for the click-through. Optional `VITE_SUPABASE_*` in `.env.local` keeps the Supabase client available for later persistence; it is not required for the pilot UI.
+Demo session lives in `localStorage`. No Google auth is required for the click-through. This app has no Firebase app and no Supabase client. No environment variables are required.
 
 ```bash
 npm run build    # tsc + vite build → dist/ with /seasons/portal/ asset paths
@@ -72,4 +72,4 @@ Logical paths (after stripping `/seasons/portal`):
 - Video join is a demo advance into the after-visit plan (no real WebRTC vendor).
 - Physio referral is an alert stub.
 - Flutter mobile app is unchanged by this portal replace.
-- Pages host is static only — no Supabase env injected in the Actions build unless secrets are added later.
+- Pages host is static only. The workflow does not receive Firebase keys.

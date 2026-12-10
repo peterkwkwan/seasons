@@ -1,7 +1,8 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'config/supabase_config.dart';
+import 'config/firebase_config.dart';
 import 'models/diary.dart';
 import 'screens/clinic_code_screen.dart';
 import 'screens/home_shell.dart';
@@ -15,12 +16,9 @@ import 'time/hk_calendar.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   Object? initError;
-  if (SupabaseConfig.hasRealProject) {
+  if (FirebaseConfig.isConfigured) {
     try {
-      await Supabase.initialize(
-        url: SupabaseConfig.url,
-        publishableKey: SupabaseConfig.anonKey,
-      );
+      await Firebase.initializeApp(options: FirebaseConfig.options);
     } catch (error) {
       initError = error;
     }
@@ -51,18 +49,30 @@ class SessionGate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (initError != null || !SupabaseConfig.hasRealProject) {
-      return WelcomeGate(blockedMessage: SupabaseConfig.missingProjectMessage);
+    if (!FirebaseConfig.isConfigured) {
+      return const WelcomeGate(
+        blockedMessage: FirebaseConfig.missingProjectMessage,
+      );
     }
-    final client = Supabase.instance.client;
-    return StreamBuilder<AuthState>(
-      stream: client.auth.onAuthStateChange,
+    if (initError != null) {
+      return WelcomeGate(blockedMessage: readableError(initError!));
+    }
+    return StreamBuilder<User?>(
+      stream: FirebaseAuth.instance.authStateChanges(),
       builder: (context, snapshot) {
-        final user = snapshot.data?.session?.user ?? client.auth.currentUser;
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Scaffold(
+            backgroundColor: SeasonsColors.cream,
+            body: Center(
+              child: CircularProgressIndicator(color: SeasonsColors.plum),
+            ),
+          );
+        }
+        final user = snapshot.data;
         if (user == null) {
           return const WelcomeGate();
         }
-        return EnrolledGate(key: ValueKey(user.id), user: user);
+        return EnrolledGate(key: ValueKey(user.uid), user: user);
       },
     );
   }
