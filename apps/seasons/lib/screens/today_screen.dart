@@ -24,6 +24,7 @@ class TodayScreen extends StatefulWidget {
 class _TodayScreenState extends State<TodayScreen> {
   late Map<Symptom, Score?> _scores;
   late PeriodAnswer _period;
+  late OverallFeeling? _feeling;
   late final TextEditingController _note;
   bool _busy = false;
   String? _error;
@@ -35,6 +36,7 @@ class _TodayScreenState extends State<TodayScreen> {
       for (final symptom in Symptom.values) symptom: widget.saved?.scores[symptom],
     };
     _period = widget.saved?.period ?? PeriodAnswer.skip;
+    _feeling = widget.saved?.overallFeeling;
     _note = TextEditingController(text: widget.saved?.note ?? '');
   }
 
@@ -60,6 +62,7 @@ class _TodayScreenState extends State<TodayScreen> {
         for (final symptom in Symptom.values) symptom: _scores[symptom]!,
       },
       period: _period,
+      overallFeeling: _feeling,
       note: _note.text,
     );
     final error = await widget.onSave(draft);
@@ -81,9 +84,14 @@ class _TodayScreenState extends State<TodayScreen> {
         ScreenHeading(
           eyebrow: eyebrowDate(widget.today),
           title: 'Today',
-          subtitle: 'One check-in for this day.',
+          subtitle: 'How are you feeling today?',
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 15),
+        OverallFeelingControl(
+          value: _feeling,
+          onChanged: (feeling) => setState(() => _feeling = feeling),
+        ),
+        const SizedBox(height: 15),
         for (final symptom in Symptom.values) ...[
           ScoreControl(
             symptom: symptom,

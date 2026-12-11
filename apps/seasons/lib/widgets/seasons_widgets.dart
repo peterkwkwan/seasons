@@ -191,6 +191,102 @@ class PeriodControl extends StatelessWidget {
   }
 }
 
+class OverallFeelingControl extends StatelessWidget {
+  const OverallFeelingControl({
+    super.key,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final OverallFeeling? value;
+  final ValueChanged<OverallFeeling> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: SeasonsColors.lilac,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(13),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Overall feeling', style: SeasonsType.label),
+            const SizedBox(height: 9),
+            Row(
+              children: [
+                for (final feeling in OverallFeeling.values) ...[
+                  if (feeling != OverallFeeling.rough) const SizedBox(width: 6),
+                  Expanded(
+                    child: _FeelingOption(
+                      feeling: feeling,
+                      selected: value == feeling,
+                      onTap: () => onChanged(feeling),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FeelingOption extends StatelessWidget {
+  const _FeelingOption({
+    required this.feeling,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final OverallFeeling feeling;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final foreground = selected ? SeasonsColors.creamButton : SeasonsColors.plum;
+    return Material(
+      color: selected ? SeasonsColors.plum : SeasonsColors.card,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      child: InkWell(
+        key: ValueKey('feeling-${feeling.name}'),
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Column(
+            children: [
+              SvgPicture.asset(
+                'assets/images/feeling_${feeling.wire}.svg',
+                width: 21,
+                height: 21,
+                colorFilter: ColorFilter.mode(foreground, BlendMode.srcIn),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                feeling.label,
+                maxLines: 1,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontWeight: FontWeight.w600,
+                  fontSize: 10,
+                  height: 13 / 10,
+                  color: foreground,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _Segment extends StatelessWidget {
   const _Segment({
     super.key,

@@ -166,6 +166,24 @@ try {
       updated_at: new Date(),
     }),
   );
+  await assertSucceeds(
+    updateDoc(doc(aliceDb, `check_ins/alice/days/${today}`), {
+      overall_feeling: "okay",
+      updated_at: new Date(),
+    }),
+  );
+  await assertSucceeds(
+    updateDoc(doc(aliceDb, `check_ins/alice/days/${today}`), {
+      overall_feeling: null,
+      updated_at: new Date(),
+    }),
+  );
+  await assertFails(
+    updateDoc(doc(aliceDb, `check_ins/alice/days/${today}`), {
+      overall_feeling: "awful",
+      updated_at: new Date(),
+    }),
+  );
   await assertFails(
     updateDoc(doc(aliceDb, `check_ins/alice/days/${today}`), {
       created_at: new Date(),

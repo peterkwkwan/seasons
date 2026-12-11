@@ -31,6 +31,11 @@ flutter:
     - assets/images/orbit_motif.svg
     - assets/images/google_g.svg
     - assets/images/lock.svg
+    - assets/images/feeling_rough.svg
+    - assets/images/feeling_low.svg
+    - assets/images/feeling_okay.svg
+    - assets/images/feeling_good.svg
+    - assets/images/feeling_great.svg
   fonts:
     - family: Inter
       fonts:

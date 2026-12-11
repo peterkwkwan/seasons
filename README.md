@@ -81,7 +81,7 @@ Field-by-field notes: [`docs/firebase-setup.md`](./docs/firebase-setup.md) and [
 
 Continue with Google, then the clinic code. `AMBER` in any letter case confirms Amber Health. A blank code stays on that screen (“Enter the code from your clinic.”). Any other code stays there (“That code does not match a clinic.”). Join opens Today. A later launch with an active enrollment opens Today.
 
-One check-in per Hong Kong day. She can change today’s six scores, period, and note until that date ends. Earlier days stay as saved. The rules reject any other date, using `request.time` plus 8 hours, not the phone clock. Sleep `6h 42m` and steps `4,816` are labeled samples, the same every day. Nothing is read from Health Connect. The PDF is built on the phone and is not uploaded. Its copy says Amber Health already sees the summary, and the notes are in the file.
+One check-in per Hong Kong day. She can change today’s six scores, overall feeling, period, and note until that date ends. Overall feeling is optional: Rough, Low, Okay, Good, or Great. Leaving it unset stores null. Earlier days stay as saved. The rules reject any other date, using `request.time` plus 8 hours, not the phone clock. Sleep `6h 42m` and steps `4,816` are labeled samples, the same every day. Nothing is read from Health Connect. The PDF is built on the phone and is not uploaded. Its copy says Amber Health already sees the summary, and the notes are in the file.
 
 She reads and writes only her own profile, enrollment, and check-ins. She can read `clinics/AMBER` and cannot list clinics. The sentence that Amber Health sees her name and recent check-ins is copy. This prototype has no second login, so the rules grant no other reader.
 

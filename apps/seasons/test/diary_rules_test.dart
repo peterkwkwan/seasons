@@ -54,6 +54,7 @@ void main() {
     expect(row.isComplete, isTrue);
     expect(row.toRow()['hot_flashes'], 'none');
     expect(row.toRow()['period'], 'skip');
+    expect(row.toRow()['overall_feeling'], isNull);
     expect(row.toRow()['note'], isNull);
     expect(row.toRow()['log_date'], '2026-12-09');
     expect(row.toRow().containsKey('patient_id'), isFalse);
@@ -71,7 +72,19 @@ void main() {
     });
     expect(restored.scores[Symptom.sleep], Score.moderate);
     expect(restored.period, PeriodAnswer.spotting);
+    expect(restored.overallFeeling, isNull);
     expect(markFor(restored, Symptom.jointPain), DayMark.none);
     expect(markFor(restored, Symptom.hotFlashes), DayMark.moderate);
+
+    final withFeeling = CheckIn(
+      logDate: DateTime.utc(2026, 12, 9),
+      scores: {
+        for (final symptom in Symptom.values) symptom: Score.mild,
+      },
+      overallFeeling: OverallFeeling.okay,
+    );
+    expect(withFeeling.toRow()['overall_feeling'], 'okay');
+    expect(CheckIn.fromRow(withFeeling.toRow()).overallFeeling, OverallFeeling.okay);
+    expect(() => OverallFeeling.parse('awful'), throwsFormatException);
   });
 }

@@ -401,6 +401,8 @@ class _DayCard extends StatelessWidget {
                 style: SeasonsType.body.copyWith(color: SeasonsColors.plum),
               )
             else ...[
+              if (checkIn!.overallFeeling != null)
+                _DetailRow('Overall feeling', checkIn!.overallFeeling!.label),
               for (final symptom in Symptom.values)
                 _DetailRow(symptom.label, checkIn!.scores[symptom]!.label),
               _DetailRow('Period', checkIn!.period.label),

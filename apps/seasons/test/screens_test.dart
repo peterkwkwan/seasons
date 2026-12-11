@@ -70,6 +70,63 @@ void main() {
     expect(find.text(sampleSleep), findsOneWidget);
     expect(find.text(sampleSteps), findsOneWidget);
     expect(find.text('Symptom tracking, not a diagnosis.'), findsOneWidget);
+    expect(find.text('How are you feeling today?'), findsOneWidget);
+    expect(find.text('Overall feeling'), findsOneWidget);
+  });
+
+  testWidgets('overall feeling is optional and uses the plum selected face', (tester) async {
+    CheckIn? saved;
+    await pump(
+      tester,
+      TodayScreen(
+        today: DateTime.utc(2026, 12, 9),
+        saved: null,
+        onSave: (draft) async {
+          saved = draft;
+          return null;
+        },
+      ),
+    );
+
+    FilledButton saveButton() {
+      return tester.widget<FilledButton>(
+        find.descendant(
+          of: find.byKey(const Key('save-check-in')),
+          matching: find.byType(FilledButton),
+        ),
+      );
+    }
+
+    expect(find.text('Rough'), findsOneWidget);
+    expect(find.text('Low'), findsOneWidget);
+    expect(find.text('Okay'), findsOneWidget);
+    expect(find.text('Good'), findsOneWidget);
+    expect(find.text('Great'), findsOneWidget);
+    expect(tester.widget<Text>(find.text('Okay')).style?.color, SeasonsColors.plum);
+    expect(saveButton().onPressed, isNull);
+
+    for (final symptom in Symptom.values) {
+      await tester.tap(find.byKey(ValueKey('score-${symptom.name}-none')));
+      await tester.pump();
+    }
+    await tester.tap(find.byKey(const Key('save-check-in')));
+    await tester.pump();
+    await tester.pump();
+    expect(saved?.overallFeeling, isNull);
+
+    await tester.tap(find.byKey(const ValueKey('feeling-okay')));
+    await tester.pump();
+    expect(tester.widget<Text>(find.text('Okay')).style?.color, SeasonsColors.creamButton);
+    expect(tester.widget<Text>(find.text('Rough')).style?.color, SeasonsColors.plum);
+    await tester.tap(find.byKey(const Key('save-check-in')));
+    await tester.pump();
+    await tester.pump();
+    expect(saved?.overallFeeling, OverallFeeling.okay);
+
+    await tester.tap(find.byKey(const ValueKey('feeling-rough')));
+    await tester.pump();
+    expect(tester.widget<Text>(find.text('Rough')).style?.color, SeasonsColors.creamButton);
+    expect(tester.widget<Text>(find.text('Okay')).style?.color, SeasonsColors.plum);
   });
 
   testWidgets('today opens the editor and an earlier empty day does not', (tester) async {
@@ -85,6 +142,7 @@ void main() {
             scores: {
               for (final symptom in Symptom.values) symptom: Score.mild,
             },
+            overallFeeling: OverallFeeling.low,
             note: 'Warm at 2.',
           ),
         },
@@ -92,6 +150,8 @@ void main() {
       ),
     );
     expect(find.text("Edit today's check-in"), findsOneWidget);
+    expect(find.text('Overall feeling'), findsOneWidget);
+    expect(find.text('Low'), findsOneWidget);
     expect(find.textContaining('Warm at 2.'), findsOneWidget);
     await tester.tap(find.byKey(const Key('open-today')));
     expect(opened, isTrue);

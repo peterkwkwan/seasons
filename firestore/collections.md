@@ -49,7 +49,10 @@ One document per Hong Kong day. The id is `log_date`.
 | `log_date` | the document id, `YYYY-MM-DD` |
 | `hot_flashes`, `night_sweats`, `sleep`, `mood`, `brain_fog`, `joint_pain` | `none`, `mild`, `moderate`, `severe` |
 | `period` | `skip`, `none`, `spotting`, `bleeding` |
+| `overall_feeling` | optional. `rough`, `low`, `okay`, `good`, `great`, or null. A day saved before this field can omit the key. |
 | `note` | string or null |
 | `created_at`, `updated_at` | timestamps. `created_at` does not change |
 
 A check-in whose id is not today in Hong Kong is denied, including an update of an earlier day. A missing or unknown score is denied. Delete is denied. Another uid cannot read her profile, enrollment, or days.
+
+`overall_feeling` is optional so a write from an older build, which does not send the key, still passes. A value outside the five words is denied. Publish [`firestore.rules`](../firestore.rules) before a build that sends `overall_feeling`. Until that publish, the previous `hasOnly` list rejects the new key and today’s save fails.

@@ -19,6 +19,9 @@ service cloud.firestore {
     function score(v) {
       return v in ['none', 'mild', 'moderate', 'severe'];
     }
+    function overallFeeling(v) {
+      return v == null || v in ['rough', 'low', 'okay', 'good', 'great'];
+    }
 
     match /clinics/{code} {
       allow get: if signedIn();
@@ -48,16 +51,22 @@ service cloud.firestore {
     match /check_ins/{uid}/days/{day} {
       function shape() {
         let d = request.resource.data;
-        return d.keys().hasOnly([
+        return d.keys().hasAll([
             'log_date', 'hot_flashes', 'night_sweats', 'sleep', 'mood',
             'brain_fog', 'joint_pain', 'period', 'note', 'created_at', 'updated_at'
+          ])
+          && d.keys().hasOnly([
+            'log_date', 'hot_flashes', 'night_sweats', 'sleep', 'mood',
+            'brain_fog', 'joint_pain', 'period', 'note', 'overall_feeling',
+            'created_at', 'updated_at'
           ])
           && d.log_date == day
           && day == hkToday()
           && score(d.hot_flashes) && score(d.night_sweats) && score(d.sleep)
           && score(d.mood) && score(d.brain_fog) && score(d.joint_pain)
           && d.period in ['skip', 'none', 'spotting', 'bleeding']
-          && (d.note == null || d.note is string);
+          && (d.note == null || d.note is string)
+          && (!d.keys().hasAny(['overall_feeling']) || overallFeeling(d.overall_feeling));
       }
       allow get, list: if isOwner(uid);
       allow create: if isOwner(uid) && shape();

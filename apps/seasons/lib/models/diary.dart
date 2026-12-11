@@ -37,6 +37,37 @@ enum Score {
   }
 }
 
+/// Five-step day feeling from the Today frame. Not a symptom score.
+enum OverallFeeling {
+  rough('rough', 'Rough'),
+  low('low', 'Low'),
+  okay('okay', 'Okay'),
+  good('good', 'Good'),
+  great('great', 'Great');
+
+  const OverallFeeling(this.wire, this.label);
+
+  final String wire;
+  final String label;
+
+  /// Missing or blank stays unset. A new day does not assume Okay.
+  static OverallFeeling? parse(Object? value) {
+    if (value == null) {
+      return null;
+    }
+    final wire = value.toString().trim();
+    if (wire.isEmpty) {
+      return null;
+    }
+    for (final feeling in OverallFeeling.values) {
+      if (feeling.wire == wire) {
+        return feeling;
+      }
+    }
+    throw FormatException('Unknown overall feeling: $value');
+  }
+}
+
 enum PeriodAnswer {
   skip('skip', 'Skip'),
   none('none', 'None'),
@@ -102,12 +133,16 @@ class CheckIn {
     required DateTime logDate,
     required this.scores,
     this.period = PeriodAnswer.skip,
+    this.overallFeeling,
     this.note,
   }) : logDate = dateOnly(logDate);
 
   final DateTime logDate;
   final Map<Symptom, Score> scores;
   final PeriodAnswer period;
+
+  /// Null when she has not chosen a face. Optional on save.
+  final OverallFeeling? overallFeeling;
   final String? note;
 
   bool get isComplete =>
@@ -120,6 +155,7 @@ class CheckIn {
       'log_date': isoDate(logDate),
       for (final symptom in Symptom.values) symptom.column: scores[symptom]!.wire,
       'period': period.wire,
+      'overall_feeling': overallFeeling?.wire,
       'note': _emptyToNull(note),
     };
   }
@@ -132,6 +168,7 @@ class CheckIn {
           symptom: Score.parse(row[symptom.column]),
       },
       period: PeriodAnswer.parse(row['period']),
+      overallFeeling: OverallFeeling.parse(row['overall_feeling']),
       note: _emptyToNull(row['note']?.toString()),
     );
   }
